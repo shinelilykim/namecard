@@ -172,6 +172,75 @@
   .title b { color: var(--brand); font-weight: 500; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
+  /* ---------- 오늘의 명언 ---------- */
+  .quote {
+    position: relative;
+    margin: 0 28px 24px;
+    padding: 18px 18px 14px 20px;
+    background: #FBF6F7;
+    border-radius: 14px;
+    border-left: 3px solid var(--brand);
+    animation: fadeUp .7s 1.15s var(--ease-out) both;
+  }
+  .quote-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .quote-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--brand);
+  }
+  .quote-refresh {
+    display: grid;
+    place-items: center;
+    width: 30px; height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .quote-refresh:hover { background: #F3E3E6; color: var(--brand); }
+  .quote-refresh svg { width: 16px; height: 16px; transition: transform .6s var(--ease-out); }
+  .quote-refresh.spin svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .quote-body { min-height: 64px; transition: opacity .35s, transform .35s var(--ease-out), filter .35s; }
+  .quote-body.out { opacity: 0; transform: translateY(-8px); filter: blur(3px); }
+  .quote-msg {
+    font-size: 15px;
+    line-height: 1.6;
+    font-weight: 500;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .quote-msg .w {
+    display: inline-block;
+    animation: wordIn .5s var(--ease-out) both;
+    animation-delay: calc(var(--i) * .04s);
+  }
+  @keyframes wordIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .quote-author {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .quote-author b { color: var(--ink); font-weight: 500; }
+  .skeleton {
+    height: 14px;
+    border-radius: 6px;
+    margin: 6px 0;
+    background: linear-gradient(90deg, #F1E6E8 25%, #F8EFF1 50%, #F1E6E8 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
   /* ---------- 연락처 ---------- */
   .contact {
     border-top: 1px solid var(--line);
@@ -279,6 +348,19 @@
         <p class="title"><b>평촌아이티</b> · 사원</p>
       </section>
 
+      <section class="quote" aria-live="polite">
+        <div class="quote-head">
+          <span class="quote-label">오늘의 명언</span>
+          <button class="quote-refresh" id="quoteRefresh" type="button" aria-label="다른 명언 보기" title="다른 명언 보기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+        </div>
+        <div class="quote-body" id="quoteBody">
+          <div class="skeleton" style="width: 92%"></div>
+          <div class="skeleton" style="width: 64%"></div>
+        </div>
+      </section>
+
       <section class="contact">
         <a class="row" href="tel:01012345678">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -377,7 +459,72 @@
     }
   })();
 
-  /* 3) 버튼 클릭 물결 효과 */
+  /* 3) 오늘의 명언 (API) */
+  (function () {
+    var API = 'https://kradvice-pitca.vercel.app/api/advice';
+    var body = document.getElementById('quoteBody');
+    var btn = document.getElementById('quoteRefresh');
+    var loading = false;
+
+    function render(data) {
+      body.textContent = '';
+      var msg = document.createElement('p');
+      msg.className = 'quote-msg';
+      ('“' + data.message + '”').split(' ').forEach(function (word, i, arr) {
+        var w = document.createElement('span');
+        w.className = 'w';
+        w.style.setProperty('--i', i);
+        w.textContent = word;
+        msg.appendChild(w);
+        if (i < arr.length - 1) msg.appendChild(document.createTextNode(' '));
+      });
+      body.appendChild(msg);
+
+      if (data.author) {
+        var au = document.createElement('p');
+        au.className = 'quote-author';
+        var b = document.createElement('b');
+        b.textContent = '— ' + data.author;
+        au.appendChild(b);
+        if (data.authorProfile) au.appendChild(document.createTextNode(' · ' + data.authorProfile));
+        body.appendChild(au);
+      }
+    }
+
+    function load() {
+      if (loading) return;
+      loading = true;
+      btn.classList.add('spin');
+      var first = !body.querySelector('.quote-msg');   // 첫 로딩은 스켈레톤 유지
+      if (!first) body.classList.add('out');
+      var started = first ? 0 : Date.now();
+
+      fetch(API, { cache: 'no-store' })
+        .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+        .then(function (data) {
+          if (!data || !data.message) throw new Error('empty');
+          return data;
+        })
+        .catch(function () {
+          return { message: '명언을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', author: '', authorProfile: '' };
+        })
+        .then(function (data) {
+          // 사라지는 애니메이션이 끝난 뒤 교체
+          var wait = Math.max(0, 350 - (Date.now() - started));
+          setTimeout(function () {
+            render(data);
+            body.classList.remove('out');
+            btn.classList.remove('spin');
+            loading = false;
+          }, wait);
+        });
+    }
+
+    btn.addEventListener('click', load);
+    load();
+  })();
+
+  /* 4) 버튼 클릭 물결 효과 */
   document.querySelectorAll('.btn').forEach(function (btn) {
     btn.addEventListener('pointerdown', function (e) {
       if (reduceMotion) return;
@@ -393,7 +540,7 @@
     });
   });
 
-  /* 4) 연락처 저장 (vCard) */
+  /* 5) 연락처 저장 (vCard) */
   document.getElementById('saveContact').addEventListener('click', function () {
     var btn = this;
     var vcard = [

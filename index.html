@@ -172,6 +172,38 @@
   .title b { color: var(--brand); font-weight: 500; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
+  /* ---------- 날씨 (오른쪽 위) ---------- */
+  .weather {
+    position: absolute;
+    top: 34px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 12px 0 8px;
+    border-radius: 999px;
+    background: #FBF6F7;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    transform: translateZ(30px);
+    animation: popIn .6s .9s var(--ease-spring) both;
+    cursor: default;
+  }
+  .weather[hidden] { display: none; }
+  .weather-icon {
+    font-size: 20px;
+    line-height: 1;
+    display: inline-block;
+    animation: bob 3s 1.6s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-3px) rotate(6deg); }
+  }
+  .weather-temp { font-variant-numeric: tabular-nums; }
+
   /* ---------- 오늘의 명언 ---------- */
   .quote {
     position: relative;
@@ -340,6 +372,10 @@
     <main class="card" id="card">
       <div class="shine"></div>
       <section class="top">
+        <div class="weather" id="weather" hidden>
+          <span class="weather-icon" id="weatherIcon" aria-hidden="true"></span>
+          <span class="weather-temp" id="weatherTemp"></span>
+        </div>
         <div class="company">
           <img src="logo.png" alt="평촌아이티 로고">
           <span>평촌아이티</span>
@@ -457,6 +493,43 @@
         window.addEventListener('deviceorientation', onOrient);
       }
     }
+  })();
+
+  /* 2-1) 날씨 (Open-Meteo, 평촌 기준) */
+  (function () {
+    var LAT = 37.3943, LON = 126.9568;   // 안양시 동안구 평촌동
+    var API = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+              '&current=temperature_2m,weather_code,is_day&timezone=Asia%2FSeoul';
+
+    // WMO 날씨 코드 → [낮 아이콘, 밤 아이콘, 설명]
+    function describe(code) {
+      if (code === 0) return ['☀️', '🌙', '맑음'];
+      if (code === 1) return ['🌤️', '🌙', '대체로 맑음'];
+      if (code === 2) return ['⛅', '☁️', '구름 조금'];
+      if (code === 3) return ['☁️', '☁️', '흐림'];
+      if (code === 45 || code === 48) return ['🌫️', '🌫️', '안개'];
+      if (code >= 51 && code <= 57) return ['🌦️', '🌧️', '이슬비'];
+      if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['🌧️', '🌧️', '비'];
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['🌨️', '🌨️', '눈'];
+      if (code >= 95) return ['⛈️', '⛈️', '뇌우'];
+      return ['🌡️', '🌡️', '날씨'];
+    }
+
+    fetch(API)
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+      .then(function (data) {
+        var cur = data && data.current;
+        if (!cur || typeof cur.temperature_2m !== 'number') throw new Error('empty');
+        var d = describe(cur.weather_code);
+        var temp = Math.round(cur.temperature_2m);
+        var box = document.getElementById('weather');
+        document.getElementById('weatherIcon').textContent = cur.is_day ? d[0] : d[1];
+        document.getElementById('weatherTemp').textContent = temp + '°';
+        box.title = '평촌 · ' + d[2] + ' ' + temp + '°C';
+        box.setAttribute('aria-label', '평촌 현재 날씨 ' + d[2] + ', ' + temp + '도');
+        box.hidden = false;
+      })
+      .catch(function () { /* 실패 시 날씨 영역은 숨김 유지 */ });
   })();
 
   /* 3) 오늘의 명언 (API) */

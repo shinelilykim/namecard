@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>홍길동 | 평촌아이티</title>
+<meta name="description" content="평촌아이티 사원 홍길동의 온라인 명함입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="홍길동 | 평촌아이티">
+<meta property="og:description" content="평촌아이티 사원 홍길동의 온라인 명함입니다.">
+<meta property="og:url" content="https://shinelilykim.github.io/namecard/">
+<meta property="og:image" content="https://shinelilykim.github.io/namecard/logo.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="logo.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -327,15 +335,145 @@
   .btn.primary:hover { background: var(--brand-dark); }
   .btn.ghost { background: #FDECEF; color: var(--brand); }
   .btn.ghost:hover { background: #FAD9DF; }
-  .save {
-    grid-column: 1 / -1;
+  .actions .btn:nth-child(4) { animation-delay: 1.54s; }
+  .save, .share {
     background: transparent;
     border: 1px solid var(--line);
     color: var(--ink);
     cursor: pointer;
     font-family: inherit;
   }
-  .save:hover { background: #F7F7F8; }
+  .save:hover, .share:hover { background: #F7F7F8; }
+
+  /* ---------- 공유 시트 ---------- */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(20, 10, 12, .38);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s, visibility .3s;
+  }
+  .sheet-backdrop.open { opacity: 1; visibility: visible; }
+  .sheet {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+    transform: translateY(100%);
+    transition: transform .45s var(--ease-out);
+  }
+  .sheet-backdrop.open .sheet { transform: none; }
+  @media (min-width: 520px) {
+    .sheet-backdrop { align-items: center; }
+    .sheet { border-radius: 22px; transform: translateY(30px) scale(.96); }
+  }
+  .sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sheet-head h2 { font-size: 17px; font-weight: 700; }
+  .sheet-close {
+    width: 32px; height: 32px; border: 0; border-radius: 50%;
+    background: #F3F3F5; color: var(--muted); cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .sheet-close svg { width: 16px; height: 16px; }
+  .link-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .link-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    font: inherit;
+    font-size: 14px;
+    color: var(--muted);
+    background: transparent;
+  }
+  .link-box button {
+    flex: none;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .link-box button:hover { background: var(--brand-dark); }
+  .link-box button.copied { background: #1F9D55; }
+  .share-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 6px;
+  }
+  .share-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .sheet-backdrop.open .share-item {
+    animation: itemIn .45s var(--ease-spring) forwards;
+    animation-delay: calc(.12s + var(--i) * .04s);
+  }
+  @keyframes itemIn { to { opacity: 1; transform: none; } }
+  .share-item[hidden] { display: none; }
+  .share-ico {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    transition: transform .25s var(--ease-spring);
+  }
+  .share-item:hover .share-ico { transform: translateY(-3px) scale(1.06); }
+  .share-item:active .share-ico { transform: scale(.92); }
+  .share-ico svg { width: 24px; height: 24px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    z-index: 60;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(28, 28, 30, .92);
+    color: #fff;
+    font-size: 14px;
+    transform: translate(-50%, 20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .35s var(--ease-spring);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* 클릭 물결 */
   .ripple {
@@ -416,10 +554,68 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
             <span>연락처 저장</span>
           </button>
+          <button class="btn share" id="shareOpen" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            공유
+          </button>
         </div>
       </section>
     </main>
   </div>
+
+  <!-- 공유 시트 -->
+  <div class="sheet-backdrop" id="shareSheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="sheet-grip"></div>
+      <div class="sheet-head">
+        <h2 id="shareTitle">명함 공유하기</h2>
+        <button class="sheet-close" id="shareClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="link-box">
+        <input id="shareUrl" type="text" readonly aria-label="명함 링크">
+        <button id="copyLink" type="button">복사</button>
+      </div>
+
+      <div class="share-grid">
+        <button class="share-item" data-share="native" type="button" style="--i:0" hidden>
+          <span class="share-ico" style="background:#1C1C1E"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>
+          더보기
+        </button>
+        <a class="share-item" data-share="sms" style="--i:1">
+          <span class="share-ico" style="background:#34C759"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          문자
+        </a>
+        <a class="share-item" data-share="email" style="--i:2">
+          <span class="share-ico" style="background:#5B6B7F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg></span>
+          이메일
+        </a>
+        <a class="share-item" data-share="facebook" target="_blank" rel="noopener" style="--i:3">
+          <span class="share-ico" style="background:#1877F2">f</span>
+          페이스북
+        </a>
+        <a class="share-item" data-share="x" target="_blank" rel="noopener" style="--i:4">
+          <span class="share-ico" style="background:#000">𝕏</span>
+          X
+        </a>
+        <a class="share-item" data-share="line" target="_blank" rel="noopener" style="--i:5">
+          <span class="share-ico" style="background:#06C755;font-size:13px">LINE</span>
+          라인
+        </a>
+        <a class="share-item" data-share="band" target="_blank" rel="noopener" style="--i:6">
+          <span class="share-ico" style="background:#2DB400;font-size:13px">BAND</span>
+          밴드
+        </a>
+        <a class="share-item" data-share="telegram" target="_blank" rel="noopener" style="--i:7">
+          <span class="share-ico" style="background:#229ED9"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.3-1.5zM9.4 14.3l8.3-5.2c.4-.2.7-.1.4.2l-6.9 6.3-.3 3.1-1.5-4.4z"/></svg></span>
+          텔레그램
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
 
 <script>
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -613,6 +809,94 @@
     });
   });
 
+  /* 6) 명함 공유 */
+  (function () {
+    var sheet = document.getElementById('shareSheet');
+    var openBtn = document.getElementById('shareOpen');
+    var urlInput = document.getElementById('shareUrl');
+    var copyBtn = document.getElementById('copyLink');
+    var toastEl = document.getElementById('toast');
+    var toastTimer;
+
+    var url = location.protocol.indexOf('http') === 0
+      ? location.origin + location.pathname
+      : 'https://shinelilykim.github.io/namecard/';
+    var title = '홍길동 | 평촌아이티';
+    var text = '평촌아이티 홍길동의 온라인 명함입니다.';
+    var u = encodeURIComponent(url), t = encodeURIComponent(text);
+
+    urlInput.value = url;
+
+    var links = {
+      sms: 'sms:?&body=' + encodeURIComponent(text + ' ' + url),
+      email: 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(text + '\n' + url),
+      facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + u,
+      x: 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u,
+      line: 'https://social-plugins.line.me/lineit/share?url=' + u,
+      band: 'https://band.us/plugin/share?body=' + encodeURIComponent(text + '\n' + url) + '&route=' + u,
+      telegram: 'https://t.me/share/url?url=' + u + '&text=' + t
+    };
+    sheet.querySelectorAll('a[data-share]').forEach(function (a) {
+      a.href = links[a.dataset.share];
+      a.addEventListener('click', function () { setTimeout(close, 200); });
+    });
+
+    // 휴대폰 기본 공유창 (카카오톡 등 설치된 앱으로 공유 가능)
+    var nativeBtn = sheet.querySelector('[data-share="native"]');
+    if (navigator.share) {
+      nativeBtn.hidden = false;
+      nativeBtn.addEventListener('click', function () {
+        navigator.share({ title: title, text: text, url: url }).then(close).catch(function () {});
+      });
+    }
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+    }
+
+    function copy() {
+      var done = function () {
+        copyBtn.textContent = '복사됨 ✓';
+        copyBtn.classList.add('copied');
+        toast('링크가 복사되었어요');
+        setTimeout(function () { copyBtn.textContent = '복사'; copyBtn.classList.remove('copied'); }, 1800);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(done, fallback);
+      } else { fallback(); }
+      function fallback() {
+        urlInput.select();
+        try { document.execCommand('copy'); done(); } catch (e) { toast('링크를 길게 눌러 복사해 주세요'); }
+      }
+    }
+
+    function open() {
+      sheet.classList.add('open');
+      sheet.setAttribute('aria-hidden', 'false');
+      // 아이템 등장 애니메이션 재생을 위해 리셋
+      sheet.querySelectorAll('.share-item').forEach(function (el) {
+        el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
+      });
+      setTimeout(function () { copyBtn.focus(); }, 300);
+    }
+    function close() {
+      sheet.classList.remove('open');
+      sheet.setAttribute('aria-hidden', 'true');
+      openBtn.focus();
+    }
+
+    openBtn.addEventListener('click', open);
+    copyBtn.addEventListener('click', copy);
+    document.getElementById('shareClose').addEventListener('click', close);
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sheet.classList.contains('open')) close();
+    });
+  })();
+
   /* 5) 연락처 저장 (vCard) */
   document.getElementById('saveContact').addEventListener('click', function () {
     var btn = this;
@@ -624,6 +908,7 @@
       'ORG:평촌아이티',
       'TITLE:사원',
       'TEL;TYPE=CELL:010-1234-5678',
+      'URL:https://shinelilykim.github.io/namecard/',
       'END:VCARD'
     ].join('\r\n');
     var blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });

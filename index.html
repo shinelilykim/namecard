@@ -15,6 +15,8 @@
     --line: #ECECEE;
     --card: #FFFFFF;
     --bg: #F3F3F5;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -26,39 +28,151 @@
     background: var(--bg);
     font-family: 'Noto Sans KR', system-ui, sans-serif;
     color: var(--ink);
+    overflow-x: hidden;
   }
-  .card {
+
+  /* ---------- 배경: 천천히 떠다니는 브랜드 컬러 블롭 ---------- */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: .18;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob.b1 { width: 320px; height: 320px; background: var(--brand); top: -80px; left: -80px; animation: drift1 14s ease-in-out infinite alternate; }
+  .blob.b2 { width: 260px; height: 260px; background: #FF6B81; bottom: -60px; right: -60px; animation: drift2 18s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(120px, 90px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-100px, -120px) scale(.9); } }
+
+  /* ---------- 카드 + 3D 틸트 ---------- */
+  .stage {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 380px;
+    perspective: 1000px;
+  }
+  .card {
+    --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 50%; --glare: 0;
+    position: relative;
+    width: 100%;
     background: var(--card);
     border-radius: 20px;
     overflow: hidden;
     box-shadow: 0 12px 40px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.04);
+    transform: rotateX(var(--rx)) rotateY(var(--ry));
+    transform-style: preserve-3d;
+    transition: transform .5s var(--ease-out), box-shadow .5s var(--ease-out);
+    animation: cardIn 1s var(--ease-out) both;
+    will-change: transform;
   }
+  .card.tilting { transition: transform .08s linear, box-shadow .3s; box-shadow: 0 24px 60px rgba(224,0,36,.14), 0 4px 12px rgba(0,0,0,.06); }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(40px) rotateX(18deg) scale(.94); }
+    to   { opacity: 1; transform: translateY(0) rotateX(0) scale(1); }
+  }
+  /* 포인터를 따라 움직이는 하이라이트 */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,.55), transparent 55%);
+    opacity: var(--glare);
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+    transition: opacity .3s;
+  }
+  /* 등장 직후 한 번 지나가는 광택 */
+  .shine {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.7) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: shine 1.2s 1.4s var(--ease-out) both;
+    pointer-events: none;
+    z-index: 2;
+  }
+  @keyframes shine { to { transform: translateX(120%); } }
+
+  /* ---------- 상단 ---------- */
   .top {
     position: relative;
     padding: 36px 28px 28px;
-    border-top: 6px solid var(--brand);
   }
+  .top::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: var(--brand);
+    transform-origin: left;
+    animation: barIn .9s .2s var(--ease-out) both;
+  }
+  @keyframes barIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
   .company {
     display: flex;
     align-items: center;
     gap: 12px;
     margin-bottom: 40px;
+    transform: translateZ(30px);
   }
-  .company img { width: 44px; height: 44px; display: block; }
-  .company span { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+  .company img {
+    width: 44px; height: 44px; display: block;
+    animation: logoIn .9s .35s var(--ease-spring) both, logoFloat 4s 1.6s ease-in-out infinite;
+  }
+  .company img:hover { animation: logoIn .9s .35s var(--ease-spring) both, wiggle .6s ease-in-out; }
+  @keyframes logoIn {
+    from { opacity: 0; transform: scale(0) rotate(-200deg); }
+    to   { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-12deg) scale(1.08); }
+    75% { transform: rotate(10deg) scale(1.08); }
+  }
+  .company span {
+    font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
+    animation: slideIn .7s .55s var(--ease-out) both;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+  /* 이름: 글자별 키네틱 타이포그래피 */
   .name {
     font-size: 32px;
     font-weight: 700;
     letter-spacing: 0.04em;
+    transform: translateZ(50px);
+    display: flex;
+  }
+  .name .ch {
+    display: inline-block;
+    animation: charIn .8s var(--ease-spring) both;
+    animation-delay: calc(.7s + var(--i) * .09s);
+    transition: transform .3s var(--ease-spring), color .3s;
+    cursor: default;
+  }
+  .name .ch:hover { transform: translateY(-6px) rotate(-6deg); color: var(--brand); }
+  @keyframes charIn {
+    from { opacity: 0; transform: translateY(60%) rotateX(-90deg); filter: blur(4px); }
+    to   { opacity: 1; transform: none; filter: blur(0); }
   }
   .title {
     margin-top: 6px;
     font-size: 15px;
     color: var(--muted);
+    transform: translateZ(30px);
+    animation: fadeUp .7s 1.05s var(--ease-out) both;
   }
   .title b { color: var(--brand); font-weight: 500; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- 연락처 ---------- */
   .contact {
     border-top: 1px solid var(--line);
     padding: 20px 28px 28px;
@@ -71,8 +185,15 @@
     font-weight: 500;
     color: var(--ink);
     text-decoration: none;
+    animation: fadeUp .7s 1.2s var(--ease-out) both;
   }
   .row svg { width: 20px; height: 20px; flex: none; color: var(--brand); }
+  .row:hover svg { animation: ring .5s ease-in-out 2; }
+  @keyframes ring {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-18deg); }
+    75% { transform: rotate(18deg); }
+  }
   .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -80,6 +201,8 @@
     margin-top: 22px;
   }
   .btn {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -89,9 +212,15 @@
     font-size: 15px;
     font-weight: 500;
     text-decoration: none;
-    transition: background .15s, transform .1s;
+    transition: background .15s, transform .25s var(--ease-spring);
+    animation: popIn .6s var(--ease-spring) both;
   }
-  .btn:active { transform: scale(.98); }
+  .actions .btn:nth-child(1) { animation-delay: 1.3s; }
+  .actions .btn:nth-child(2) { animation-delay: 1.38s; }
+  .actions .btn:nth-child(3) { animation-delay: 1.46s; }
+  @keyframes popIn { from { opacity: 0; transform: scale(.8) translateY(10px); } to { opacity: 1; transform: none; } }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: scale(.96); }
   .btn svg { width: 18px; height: 18px; }
   .btn.primary { background: var(--brand); color: #fff; }
   .btn.primary:hover { background: var(--brand-dark); }
@@ -106,44 +235,167 @@
     font-family: inherit;
   }
   .save:hover { background: #F7F7F8; }
+
+  /* 클릭 물결 */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .25;
+    transform: scale(0);
+    animation: ripple .6s var(--ease-out) forwards;
+    pointer-events: none;
+  }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+  /* 저장 완료 피드백 */
+  .save.done { border-color: var(--brand); color: var(--brand); }
+
+  /* 움직임 최소화 설정 존중 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+    .shine, .blob { display: none; }
+  }
 </style>
 </head>
 <body>
-  <main class="card">
-    <section class="top">
-      <div class="company">
-        <img src="logo.png" alt="평촌아이티 로고">
-        <span>평촌아이티</span>
-      </div>
-      <h1 class="name">홍길동</h1>
-      <p class="title"><b>평촌아이티</b> · 사원</p>
-    </section>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
 
-    <section class="contact">
-      <a class="row" href="tel:01012345678">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        010-1234-5678
-      </a>
+  <div class="stage">
+    <main class="card" id="card">
+      <div class="shine"></div>
+      <section class="top">
+        <div class="company">
+          <img src="logo.png" alt="평촌아이티 로고">
+          <span>평촌아이티</span>
+        </div>
+        <h1 class="name" id="name" aria-label="홍길동">홍길동</h1>
+        <p class="title"><b>평촌아이티</b> · 사원</p>
+      </section>
 
-      <div class="actions">
-        <a class="btn primary" href="tel:01012345678">
+      <section class="contact">
+        <a class="row" href="tel:01012345678">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          전화
+          010-1234-5678
         </a>
-        <a class="btn ghost" href="sms:01012345678">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          문자
-        </a>
-        <button class="btn save" id="saveContact" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-          연락처 저장
-        </button>
-      </div>
-    </section>
-  </main>
+
+        <div class="actions">
+          <a class="btn primary" href="tel:01012345678">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            전화
+          </a>
+          <a class="btn ghost" href="sms:01012345678">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            문자
+          </a>
+          <button class="btn save" id="saveContact" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            <span>연락처 저장</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
 
 <script>
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1) 이름을 글자 단위로 쪼개 순차 등장 */
+  (function () {
+    var el = document.getElementById('name');
+    var text = el.textContent;
+    el.textContent = '';
+    Array.from(text).forEach(function (c, i) {
+      var s = document.createElement('span');
+      s.className = 'ch';
+      s.setAttribute('aria-hidden', 'true');
+      s.style.setProperty('--i', i);
+      s.textContent = c;
+      el.appendChild(s);
+    });
+  })();
+
+  /* 2) 3D 틸트 + 하이라이트 (마우스 / 터치 / 기기 기울기) */
+  (function () {
+    if (reduceMotion) return;
+    var card = document.getElementById('card');
+    var MAX = 10; // 최대 회전 각도
+    var ready = false;
+    card.addEventListener('animationend', function (e) {
+      if (e.animationName === 'cardIn') { card.style.animation = 'none'; ready = true; }
+    });
+
+    function apply(px, py) {           // px, py: 0~1
+      if (!ready) return;
+      card.classList.add('tilting');
+      card.style.setProperty('--ry', ((px - .5) * MAX * 2) + 'deg');
+      card.style.setProperty('--rx', ((.5 - py) * MAX * 2) + 'deg');
+      card.style.setProperty('--gx', (px * 100) + '%');
+      card.style.setProperty('--gy', (py * 100) + '%');
+      card.style.setProperty('--glare', 1);
+    }
+    function reset() {
+      card.classList.remove('tilting');
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+      card.style.setProperty('--glare', 0);
+    }
+    function fromEvent(e) {
+      var r = card.getBoundingClientRect();
+      apply(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1),
+            Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1));
+    }
+    card.addEventListener('pointermove', fromEvent);
+    card.addEventListener('pointerleave', reset);
+    card.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') reset(); });
+
+    // 모바일: 기기 기울기에 반응 (지원되는 경우)
+    function onOrient(e) {
+      if (e.gamma == null) return;
+      var px = Math.min(Math.max((e.gamma + 30) / 60, 0), 1);
+      var py = Math.min(Math.max((e.beta - 20) / 60, 0), 1);
+      apply(px, py);
+    }
+    if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS: 첫 터치 시 권한 요청
+        document.addEventListener('click', function ask() {
+          DeviceOrientationEvent.requestPermission().then(function (s) {
+            if (s === 'granted') window.addEventListener('deviceorientation', onOrient);
+          }).catch(function () {});
+          document.removeEventListener('click', ask);
+        });
+      } else {
+        window.addEventListener('deviceorientation', onOrient);
+      }
+    }
+  })();
+
+  /* 3) 버튼 클릭 물결 효과 */
+  document.querySelectorAll('.btn').forEach(function (btn) {
+    btn.addEventListener('pointerdown', function (e) {
+      if (reduceMotion) return;
+      var r = btn.getBoundingClientRect();
+      var size = Math.max(r.width, r.height);
+      var rp = document.createElement('span');
+      rp.className = 'ripple';
+      rp.style.width = rp.style.height = size + 'px';
+      rp.style.left = (e.clientX - r.left - size / 2) + 'px';
+      rp.style.top = (e.clientY - r.top - size / 2) + 'px';
+      btn.appendChild(rp);
+      rp.addEventListener('animationend', function () { rp.remove(); });
+    });
+  });
+
+  /* 4) 연락처 저장 (vCard) */
   document.getElementById('saveContact').addEventListener('click', function () {
+    var btn = this;
     var vcard = [
       'BEGIN:VCARD',
       'VERSION:3.0',
@@ -162,6 +414,11 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+
+    var label = btn.querySelector('span:not(.ripple)');
+    btn.classList.add('done');
+    label.textContent = '저장되었습니다 ✓';
+    setTimeout(function () { btn.classList.remove('done'); label.textContent = '연락처 저장'; }, 2000);
   });
 </script>
 </body>
